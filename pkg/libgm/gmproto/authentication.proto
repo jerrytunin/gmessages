@@ -68,7 +68,7 @@ message BotGuardToken {
     string snapshot = 1;
     bytes salt = 2;
     int32 unknownInt3 = 3; // 1
-    bool isRetry = 4;
+    int32 isRetry = 4;
 }
 
 message SignInGaiaResponse {

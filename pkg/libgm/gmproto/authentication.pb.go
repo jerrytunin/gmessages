@@ -564,7 +564,7 @@ type BotGuardToken struct {
 	Snapshot      string                 `protobuf:"bytes,1,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
 	Salt          []byte                 `protobuf:"bytes,2,opt,name=salt,proto3" json:"salt,omitempty"`
 	UnknownInt3   int32                  `protobuf:"varint,3,opt,name=unknownInt3,proto3" json:"unknownInt3,omitempty"` // 1
-	IsRetry       bool                   `protobuf:"varint,4,opt,name=isRetry,proto3" json:"isRetry,omitempty"`
+	IsRetry       int32                  `protobuf:"varint,4,opt,name=isRetry,proto3" json:"isRetry,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,11 +620,11 @@ func (x *BotGuardToken) GetUnknownInt3() int32 {
 	return 0
 }
 
-func (x *BotGuardToken) GetIsRetry() bool {
+func (x *BotGuardToken) GetIsRetry() int32 {
 	if x != nil {
 		return x.IsRetry
 	}
-	return false
+	return 0
 }
 
 type SignInGaiaResponse struct {
@@ -3154,7 +3154,7 @@ const file_authentication_proto_rawDesc = "" +
 	"\bsnapshot\x18\x01 \x01(\tR\bsnapshot\x12\x12\n" +
 	"\x04salt\x18\x02 \x01(\fR\x04salt\x12 \n" +
 	"\vunknownInt3\x18\x03 \x01(\x05R\vunknownInt3\x12\x18\n" +
-	"\aisRetry\x18\x04 \x01(\bR\aisRetry\"\xd6\x05\n" +
+	"\aisRetry\x18\x04 \x01(\x05R\aisRetry\"\xd6\x05\n" +
 	"\x12SignInGaiaResponse\x12A\n" +
 	"\x06header\x18\x01 \x01(\v2).authentication.SignInGaiaResponse.HeaderR\x06header\x120\n" +
 	"\x10maybeBrowserUUID\x18\x02 \x01(\tB\x04\x80\xb5\x18\x01R\x10maybeBrowserUUID\x12M\n" +

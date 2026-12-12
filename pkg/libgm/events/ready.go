@@ -85,10 +85,11 @@ func (re RequestError) Is(other error) bool {
 	if !errors.As(other, &otherRe) {
 		return re.HTTP != nil && errors.Is(*re.HTTP, other)
 	}
-	otherCode := otherRe.tachyonErrorCode()
+	if otherCode := otherRe.tachyonErrorCode(); otherCode != 0 {
+		return otherRe.Data.GetType() == re.Data.GetType() && otherCode == re.tachyonErrorCode()
+	}
 	return otherRe.Data.GetType() == re.Data.GetType() &&
-		otherRe.Data.GetMessage() == re.Data.GetMessage() &&
-		(otherCode == 0 || otherCode == re.tachyonErrorCode())
+		otherRe.Data.GetMessage() == re.Data.GetMessage()
 }
 
 func (re RequestError) tachyonErrorCode() int64 {

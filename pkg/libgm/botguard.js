@@ -3,13 +3,9 @@
 		return new Promise(() => {});
 	}
 	const finish = (value) => ({ botguard_token: JSON.stringify(value) });
+	const email = __EMAIL__;
+	const requestKey = __REQUEST_KEY__;
 	const mint = async () => {
-		const config = await (await fetch("/web/config", { credentials: "include" })).json();
-		const email = config[4]?.[1];
-		const requestKey = config[3]?.[0]?.find((flag) => flag[0] === "E7HgEf")?.[1]?.[2];
-		if (!email || !requestKey) {
-			return finish({ error: "missing email or request key in config" });
-		}
 		const createResp = await fetch("https://waa-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/Create", {
 			method: "POST",
 			headers: {
@@ -52,7 +48,15 @@
 		).join("");
 		const bindings = { selfId: await hash(email), salt: await hash("") };
 		const token = await new Promise((resolve) => snapshot(resolve, [bindings]));
-		return finish({ token, salt });
+		const uaData = navigator.userAgentData;
+		return finish({
+			token,
+			salt,
+			user_agent: navigator.userAgent,
+			sec_ch_ua: uaData?.brands.map((b) => `"${b.brand}";v="${b.version}"`).join(", "),
+			sec_ch_ua_mobile: uaData ? (uaData.mobile ? "?1" : "?0") : undefined,
+			sec_ch_ua_platform: uaData?.platform ? `"${uaData.platform}"` : undefined,
+		});
 	};
 	const timeout = new Promise((resolve) => setTimeout(() => resolve(finish({ error: "timed out" })), 30000));
 	return Promise.race([mint().catch((err) => finish({ error: String(err) })), timeout]);
