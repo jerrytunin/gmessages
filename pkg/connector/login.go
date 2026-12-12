@@ -51,6 +51,8 @@ const (
 	LoginStepIDComplete = "fi.mau.gmessages.complete"
 )
 
+const loginFieldBotGuardToken = "botguard_token"
+
 const (
 	pairingErrMsgNoDevices           = "No devices found. Make sure you've enabled account pairing in the Google Messages app on your phone."
 	pairingErrPhoneNotResponding     = "Phone not responding. Make sure your phone is connected to the internet and that account pairing is enabled in the Google Messages app. You may need to keep the app open and/or disable battery optimizations."
@@ -253,13 +255,22 @@ func init() {
 		}
 		i++
 	}
+	cookieFields = append(cookieFields, bridgev2.LoginCookieField{
+		ID:       loginFieldBotGuardToken,
+		Required: true,
+		Sources: []bridgev2.LoginCookieFieldSource{{
+			Type: bridgev2.LoginCookieTypeSpecial,
+			Name: "fi.mau.gmessages.botguard_token",
+		}},
+	})
 	loginStepCookies = &bridgev2.LoginStep{
 		Type:         bridgev2.LoginStepTypeCookies,
 		StepID:       LoginStepIDGoogle,
 		Instructions: msgStepCookiesInstructions.Message(),
 		CookiesParams: &bridgev2.LoginCookiesParams{
-			URL:    "https://accounts.google.com/AccountChooser?continue=https://messages.google.com/web/config",
-			Fields: cookieFields,
+			URL:       "https://accounts.google.com/AccountChooser?continue=https://messages.google.com/web/config",
+			Fields:    cookieFields,
+			ExtractJS: libgm.BotGuardExtractJS,
 		},
 	}
 }
@@ -288,7 +299,7 @@ func (gl *GoogleLoginProcess) StartWithOverride(ctx context.Context, override *b
 	if meta != nil && meta.Session != nil && meta.Session.TachyonAuthToken != nil && meta.Session.PairingID != uuid.Nil && meta.Session.Mobile != nil {
 		gl.canReauth = true
 	} else if meta != nil && meta.Session != nil && meta.Session.HasCookies() {
-		step, err := gl.submitWithAuthData(ctx, meta.Session.CopyForRepair(), true)
+		step, err := gl.submitWithAuthData(ctx, meta.Session.CopyForRepair(), true, nil)
 		if step != nil || err != nil {
 			return step, err
 		}
@@ -343,6 +354,15 @@ func (gl *GoogleLoginProcess) doOverrideLogin(ctx context.Context, cookies map[s
 }
 
 func (gl *GoogleLoginProcess) SubmitCookies(ctx context.Context, cookies map[string]string) (*bridgev2.LoginStep, error) {
+	var botGuardToken *gmproto.BotGuardToken
+	if rawToken, ok := cookies[loginFieldBotGuardToken]; ok {
+		delete(cookies, loginFieldBotGuardToken)
+		var err error
+		botGuardToken, err = libgm.ParseBotGuardToken(rawToken)
+		if err != nil {
+			zerolog.Ctx(ctx).Warn().Err(err).Msg("Login webview didn't provide a BotGuard token")
+		}
+	}
 	if gl.canReauth && gl.Override != nil {
 		success, err := gl.doOverrideLogin(ctx, cookies)
 		if success != nil || err != nil {
@@ -351,10 +371,10 @@ func (gl *GoogleLoginProcess) SubmitCookies(ctx context.Context, cookies map[str
 	}
 	ad := libgm.NewAuthData()
 	ad.Cookies = cookies
-	return gl.submitWithAuthData(ctx, ad, false)
+	return gl.submitWithAuthData(ctx, ad, false, botGuardToken)
 }
 
-func (gl *GoogleLoginProcess) submitWithAuthData(ctx context.Context, ad *libgm.AuthData, repair bool) (*bridgev2.LoginStep, error) {
+func (gl *GoogleLoginProcess) submitWithAuthData(ctx context.Context, ad *libgm.AuthData, repair bool, botGuardToken *gmproto.BotGuardToken) (*bridgev2.LoginStep, error) {
 	gl.Client = libgm.NewClient(
 		ad,
 		nil,
@@ -362,6 +382,7 @@ func (gl *GoogleLoginProcess) submitWithAuthData(ctx context.Context, ad *libgm.
 		gl.Main.br.GetHTTPClientSettings(),
 	)
 	gl.Client.BrowserDetails = gl.Main.browserDetails
+	gl.Client.BotGuardToken = botGuardToken
 	gl.Client.SetEventHandler(func(evt any) {
 		gl.Client.Logger.Warn().Type("event_type", evt).Msg("Unexpected pre-pairing event")
 	})

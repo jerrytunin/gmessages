@@ -100,6 +100,7 @@ func (c *Client) signInGaia(ctx context.Context) (*gmproto.SignInGaiaResponse, e
 	payload.Inner.SomeData = &gmproto.SignInGaiaRequest_Inner_Data{
 		SomeData: key,
 	}
+	payload.Inner.BotGuardToken, c.BotGuardToken = c.BotGuardToken, nil
 	return typedHTTPResponse[*gmproto.SignInGaiaResponse](
 		c.makeProtobufHTTPRequestContext(ctx, util.SignInGaiaURL, payload, ContentTypePBLite, false),
 	)

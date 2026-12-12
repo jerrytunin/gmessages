@@ -175,6 +175,7 @@ type Client struct {
 
 	GaiaHackyDeviceSwitcher int
 	BrowserDetails          *gmproto.BrowserDetails
+	BotGuardToken           *gmproto.BotGuardToken
 
 	PairCallback atomic.Pointer[func(data *gmproto.PairedData)]
 
