@@ -47,6 +47,7 @@ const (
 const (
 	LoginStepIDQR       = "fi.mau.gmessages.qr"
 	LoginStepIDGoogle   = "fi.mau.gmessages.google_account"
+	LoginStepIDBotGuard = "fi.mau.gmessages.botguard"
 	LoginStepIDEmoji    = "fi.mau.gmessages.emoji"
 	LoginStepIDComplete = "fi.mau.gmessages.complete"
 )
@@ -219,6 +220,8 @@ type GoogleLoginProcess struct {
 	Override  *bridgev2.UserLogin
 	canReauth bool
 
+	botGuardAuthData *libgm.AuthData
+
 	bgCancel context.CancelFunc
 }
 
@@ -230,20 +233,21 @@ var (
 
 var loginStepCookies *bridgev2.LoginStep
 
+var googleCookieDomains = map[string]string{
+	"OSID":             "messages.google.com",
+	"SID":              ".google.com",
+	"HSID":             ".google.com",
+	"SSID":             ".google.com",
+	"APISID":           ".google.com",
+	"SAPISID":          ".google.com",
+	"__Secure-1PSIDTS": ".google.com",
+}
+
 func init() {
-	cookies := map[string]string{
-		"OSID":             "messages.google.com",
-		"SID":              ".google.com",
-		"HSID":             ".google.com",
-		"SSID":             ".google.com",
-		"APISID":           ".google.com",
-		"SAPISID":          ".google.com",
-		"__Secure-1PSIDTS": ".google.com",
-	}
 	requiredCookies := []string{"SID", "HSID", "OSID", "SSID", "APISID", "SAPISID"}
-	cookieFields := make([]bridgev2.LoginCookieField, len(cookies))
+	cookieFields := make([]bridgev2.LoginCookieField, len(googleCookieDomains))
 	i := 0
-	for cookie, domain := range cookies {
+	for cookie, domain := range googleCookieDomains {
 		cookieFields[i] = bridgev2.LoginCookieField{
 			ID:       cookie,
 			Required: slices.Contains(requiredCookies, cookie),
@@ -255,22 +259,47 @@ func init() {
 		}
 		i++
 	}
-	cookieFields = append(cookieFields, bridgev2.LoginCookieField{
-		ID:       loginFieldBotGuardToken,
-		Required: true,
-		Sources: []bridgev2.LoginCookieFieldSource{{
-			Type: bridgev2.LoginCookieTypeSpecial,
-			Name: "fi.mau.gmessages.botguard_token",
-		}},
-	})
 	loginStepCookies = &bridgev2.LoginStep{
 		Type:         bridgev2.LoginStepTypeCookies,
 		StepID:       LoginStepIDGoogle,
 		Instructions: msgStepCookiesInstructions.Message(),
 		CookiesParams: &bridgev2.LoginCookiesParams{
-			URL:       "https://accounts.google.com/AccountChooser?continue=https://messages.google.com/web/config",
-			Fields:    cookieFields,
-			ExtractJS: libgm.BotGuardExtractJS,
+			URL:    "https://accounts.google.com/AccountChooser?continue=https://messages.google.com/web/config",
+			Fields: cookieFields,
+		},
+	}
+}
+
+func botGuardLoginStep(cookies map[string]string) *bridgev2.LoginStep {
+	initialCookies := make([]bridgev2.LoginCookie, 0, len(googleCookieDomains))
+	for name, domain := range googleCookieDomains {
+		if value, ok := cookies[name]; ok {
+			initialCookies = append(initialCookies, bridgev2.LoginCookie{
+				Name:   name,
+				Value:  value,
+				Domain: domain,
+				Secure: true,
+			})
+		}
+	}
+	return &bridgev2.LoginStep{
+		Type:         bridgev2.LoginStepTypeCookies,
+		StepID:       LoginStepIDBotGuard,
+		Instructions: msgStepBotGuardInstructions.Message(),
+		CookiesParams: &bridgev2.LoginCookiesParams{
+			URL:            "https://messages.google.com/web/config",
+			InitialCookies: initialCookies,
+			Fields: []bridgev2.LoginCookieField{{
+				ID:       loginFieldBotGuardToken,
+				Required: true,
+				Sources: []bridgev2.LoginCookieFieldSource{{
+					Type: bridgev2.LoginCookieTypeSpecial,
+					Name: "fi.mau.gmessages.botguard_token",
+				}},
+			}},
+			ExtractJS:  libgm.BotGuardExtractJS,
+			Hidden:     true,
+			JSRequired: true,
 		},
 	}
 }
@@ -354,14 +383,15 @@ func (gl *GoogleLoginProcess) doOverrideLogin(ctx context.Context, cookies map[s
 }
 
 func (gl *GoogleLoginProcess) SubmitCookies(ctx context.Context, cookies map[string]string) (*bridgev2.LoginStep, error) {
-	var botGuardToken *gmproto.BotGuardToken
-	if rawToken, ok := cookies[loginFieldBotGuardToken]; ok {
-		delete(cookies, loginFieldBotGuardToken)
-		var err error
-		botGuardToken, err = libgm.ParseBotGuardToken(rawToken)
+	if ad := gl.botGuardAuthData; ad != nil {
+		gl.botGuardAuthData = nil
+		botGuardToken, err := libgm.ParseBotGuardToken(cookies[loginFieldBotGuardToken])
 		if err != nil {
-			zerolog.Ctx(ctx).Warn().Err(err).Msg("Login webview didn't provide a BotGuard token")
+			zerolog.Ctx(ctx).Warn().Err(err).Msg("Didn't get a BotGuard token to retry Google pairing")
+			return nil, ErrPairAttestationRequired
 		}
+		botGuardToken.IsRetry = true
+		return gl.submitWithAuthData(ctx, ad, false, botGuardToken)
 	}
 	if gl.canReauth && gl.Override != nil {
 		success, err := gl.doOverrideLogin(ctx, cookies)
@@ -371,7 +401,7 @@ func (gl *GoogleLoginProcess) SubmitCookies(ctx context.Context, cookies map[str
 	}
 	ad := libgm.NewAuthData()
 	ad.Cookies = cookies
-	return gl.submitWithAuthData(ctx, ad, false, botGuardToken)
+	return gl.submitWithAuthData(ctx, ad, false, nil)
 }
 
 func (gl *GoogleLoginProcess) submitWithAuthData(ctx context.Context, ad *libgm.AuthData, repair bool, botGuardToken *gmproto.BotGuardToken) (*bridgev2.LoginStep, error) {
@@ -413,6 +443,10 @@ func (gl *GoogleLoginProcess) submitWithAuthData(ctx context.Context, ad *libgm.
 			return nil, ErrPairPhoneInactive
 		case errors.Is(err, libgm.ErrPairingInitTimeout):
 			return nil, ErrPairPhoneNotResponding
+		case errors.Is(err, events.ErrAttestationRequired) && botGuardToken == nil:
+			cancel()
+			gl.botGuardAuthData = ad
+			return botGuardLoginStep(ad.Cookies), nil
 		case errors.Is(err, events.ErrAttestationRequired):
 			return nil, ErrPairAttestationRequired
 		case errors.Is(err, events.ErrCallerNoPermission):
