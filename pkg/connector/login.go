@@ -58,7 +58,7 @@ const (
 	pairingErrMsgPhoneNotFound       = "Your phone isn't ready for pairing. Open Google Messages on your phone, then try again. If you switched to a different phone, remove this account and add it again."
 	pairingErrMsgIncorrectEmoji      = "Incorrect emoji chosen on phone, please try again"
 	pairingErrMsgCallerNoPermission  = "Google didn't allow this account to pair with Google Messages for Web. This can happen with Google Workspace and supervised accounts, so try signing in with a personal Google account instead."
-	pairingErrMsgAttestationRequired = "Google asked for extra verification before pairing this account. Open Google Messages on your phone, make sure it's connected to the internet, then try again."
+	pairingErrMsgAttestationRequired = "Google asked for an extra security check that can't be completed here for this account right now. Opening Google Messages on your phone and trying again later has worked for some people."
 	pairingErrMsgCancelled           = "Pairing cancelled on phone"
 	pairingErrMsgTimeout             = "Pairing timed out, please try again"
 	pairingErrMsgSuperseded          = "A newer pairing request replaced this one, please try again"

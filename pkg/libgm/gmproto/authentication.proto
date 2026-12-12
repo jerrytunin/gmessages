@@ -323,3 +323,8 @@ message PairedData {
 message RevokePairData {
     Device revokedDevice = 1;
 }
+
+message BasicErrorResponse {
+    int64 type = 1;
+    string message = 2;
+}
