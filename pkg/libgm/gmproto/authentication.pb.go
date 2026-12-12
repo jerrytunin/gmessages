@@ -2890,8 +2890,9 @@ func (x *RegisterRefreshRequest_Parameters) GetMoreParameters() *RegisterRefresh
 }
 
 type ErrorResponse_ErrorClass struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Class         string                 `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"` // 2: {1: 1}
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Class         string                      `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"`
+	TachyonError  *ErrorResponse_TachyonError `protobuf:"bytes,2,opt,name=tachyonError,proto3" json:"tachyonError,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2931,6 +2932,57 @@ func (x *ErrorResponse_ErrorClass) GetClass() string {
 		return x.Class
 	}
 	return ""
+}
+
+func (x *ErrorResponse_ErrorClass) GetTachyonError() *ErrorResponse_TachyonError {
+	if x != nil {
+		return x.TachyonError
+	}
+	return nil
+}
+
+type ErrorResponse_TachyonError struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          int64                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ErrorResponse_TachyonError) Reset() {
+	*x = ErrorResponse_TachyonError{}
+	mi := &file_authentication_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ErrorResponse_TachyonError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ErrorResponse_TachyonError) ProtoMessage() {}
+
+func (x *ErrorResponse_TachyonError) ProtoReflect() protoreflect.Message {
+	mi := &file_authentication_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ErrorResponse_TachyonError.ProtoReflect.Descriptor instead.
+func (*ErrorResponse_TachyonError) Descriptor() ([]byte, []int) {
+	return file_authentication_proto_rawDescGZIP(), []int{20, 1}
+}
+
+func (x *ErrorResponse_TachyonError) GetCode() int64 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
 }
 
 var File_authentication_proto protoreflect.FileDescriptor
@@ -3096,14 +3148,17 @@ const file_authentication_proto_rawDesc = "" +
 	"\bvalidFor\x18\x03 \x01(\x03R\bvalidFor\"q\n" +
 	"\x18WebEncryptionKeyResponse\x12C\n" +
 	"\vcoordinates\x18\x01 \x01(\v2!.authentication.CoordinateMessageR\vcoordinates\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\fR\x03key\"\xa1\x01\n" +
+	"\x03key\x18\x02 \x01(\fR\x03key\"\x95\x02\n" +
 	"\rErrorResponse\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\x03R\x04type\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12>\n" +
-	"\x05class\x18\x03 \x03(\v2(.authentication.ErrorResponse.ErrorClassR\x05class\x1a\"\n" +
+	"\x05class\x18\x03 \x03(\v2(.authentication.ErrorResponse.ErrorClassR\x05class\x1ar\n" +
 	"\n" +
 	"ErrorClass\x12\x14\n" +
-	"\x05class\x18\x01 \x01(\tR\x05class\"I\n" +
+	"\x05class\x18\x01 \x01(\tR\x05class\x12N\n" +
+	"\ftachyonError\x18\x02 \x01(\v2*.authentication.ErrorResponse.TachyonErrorR\ftachyonError\x1a\"\n" +
+	"\fTachyonError\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\x03R\x04code\"I\n" +
 	"\tECDSAKeys\x12\x16\n" +
 	"\x06field1\x18\x01 \x01(\x03R\x06field1\x12$\n" +
 	"\rencryptedKeys\x18\x02 \x01(\fR\rencryptedKeys\"E\n" +
@@ -3207,7 +3262,7 @@ func file_authentication_proto_rawDescGZIP() []byte {
 }
 
 var file_authentication_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_authentication_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_authentication_proto_goTypes = []any{
 	(BrowserType)(0),                                    // 0: authentication.BrowserType
 	(DeviceType)(0),                                     // 1: authentication.DeviceType
@@ -3256,7 +3311,8 @@ var file_authentication_proto_goTypes = []any{
 	(*RegisterRefreshRequest_MoreParameters)(nil),       // 44: authentication.RegisterRefreshRequest.MoreParameters
 	(*RegisterRefreshRequest_Parameters)(nil),           // 45: authentication.RegisterRefreshRequest.Parameters
 	(*ErrorResponse_ErrorClass)(nil),                    // 46: authentication.ErrorResponse.ErrorClass
-	(*EmptyArr)(nil),                                    // 47: util.EmptyArr
+	(*ErrorResponse_TachyonError)(nil),                  // 47: authentication.ErrorResponse.TachyonError
+	(*EmptyArr)(nil),                                    // 48: util.EmptyArr
 }
 var file_authentication_proto_depIdxs = []int32{
 	0,  // 0: authentication.BrowserDetails.browserType:type_name -> authentication.BrowserType
@@ -3306,13 +3362,14 @@ var file_authentication_proto_depIdxs = []int32{
 	41, // 44: authentication.RPCGaiaData.UnknownContainer.Item2.item1:type_name -> authentication.RPCGaiaData.UnknownContainer.Item2.Item1
 	42, // 45: authentication.RPCGaiaData.UnknownContainer.Item4.item8:type_name -> authentication.RPCGaiaData.UnknownContainer.Item4.Item8
 	43, // 46: authentication.RegisterRefreshRequest.MoreParameters.pushReg:type_name -> authentication.RegisterRefreshRequest.PushRegistration
-	47, // 47: authentication.RegisterRefreshRequest.Parameters.emptyArr:type_name -> util.EmptyArr
+	48, // 47: authentication.RegisterRefreshRequest.Parameters.emptyArr:type_name -> util.EmptyArr
 	44, // 48: authentication.RegisterRefreshRequest.Parameters.moreParameters:type_name -> authentication.RegisterRefreshRequest.MoreParameters
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	47, // 49: authentication.ErrorResponse.ErrorClass.tachyonError:type_name -> authentication.ErrorResponse.TachyonError
+	50, // [50:50] is the sub-list for method output_type
+	50, // [50:50] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_authentication_proto_init() }
@@ -3332,7 +3389,7 @@ func file_authentication_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_authentication_proto_rawDesc), len(file_authentication_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   44,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
